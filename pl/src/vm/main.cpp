@@ -56,8 +56,15 @@ int main(int argc, char *argv[]) {
 
   const auto paths = vm["modules"].as<std::vector<std::string>>();
 
-  std::vector<pl::Module> modules = pl::load_modules(paths);
-
+  std::vector<pl::Module> modules;
+  try{
+    modules = pl::load_modules(paths);
+  }
+  catch(std::exception& e) {
+    std::cerr << "error occured while loading modules: " << e.what() << std::endl;
+    return 1;
+  }
+  
   pl::VM machine(modules, std::cout, std::cin);
   auto result = machine.run();
 
