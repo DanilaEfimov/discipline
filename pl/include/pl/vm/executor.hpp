@@ -27,7 +27,7 @@ struct Executor {
   bool is_value_address_out_of_range(const Session &session,
                                      address_t address) noexcept {
     offset_t offset = address + sizeof(value_t);
-    return this->is_offset_out_of_range(session, offset);
+    return offset <= session.module.data.header.length;
   }
 
   bool is_offset_out_of_range(const Session &session,
