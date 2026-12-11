@@ -177,7 +177,7 @@ struct Executor {
       this->set_field(command.dst, result);
     } break;
     case OpCode::RightLiteral: {
-      value_t shift = command.a;
+      value_t shift = command.dst;
       this->shirt_ip_right(shift);
     } break;
     case OpCode::RightVar: {
@@ -185,7 +185,7 @@ struct Executor {
       this->shirt_ip_right(shift);
     } break;
     case OpCode::LeftLiteral: {
-      value_t shift = command.a;
+      value_t shift = command.dst;
       this->shift_ip_left(shift);
     } break;
     case OpCode::LeftVar: {
@@ -228,7 +228,7 @@ struct Executor {
       this->set_ip(dest);
     } break;
     case OpCode::SwitchLiteral: {
-      this->workspace.switch_session(command.a);
+      this->workspace.switch_session(command.dst);
     } break;
     case OpCode::SwitchVar: {
       value_t session_idx = this->get_field(command.dst);
