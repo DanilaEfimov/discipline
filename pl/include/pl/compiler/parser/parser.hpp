@@ -52,12 +52,16 @@ class Parser {
   }
 
   std::optional<Declaration> parse_declaration() {
-    // TODO: implement
     plc::Diagnostic what;
 
     Declaration declaration;
     plc::Token symbol = this->line[1];
     plc::Token address_arg = this->line[2];
+
+    plabi::address_t address;
+    if(address_arg.category == plc::TokenCategory::Identifier) {
+
+    }
   }
 
   std::optional<Operation> parse_operation() {
