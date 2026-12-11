@@ -1,4 +1,4 @@
-#include "../include/pl/compiler/tokenizer/tokenizer.hpp"
+#include "../../include/pl/compiler/tokenizer/tokenizer.hpp"
 
 #include <cctype>
 #include <cstdio>
