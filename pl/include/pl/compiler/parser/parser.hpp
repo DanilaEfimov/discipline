@@ -2,21 +2,27 @@
 
 #include "../../ir/signatures.hpp"
 #include "../diagnostics/diagnostic.hpp"
+#include "../diagnostics/errors.hpp"
+#include "../mnemonic.hpp"
 #include "args.hpp"
 #include "ast.hpp"
 #include "bnf.hpp"
 #include "inspector.hpp"
 #include "semantics.hpp"
-#include "../mnemonic.hpp"
 #include "symbols.hpp"
 #include <span>
 #include <vector>
 
 namespace plp {
 
+struct ParserContext {
+  SymbolTable symbol_table;
+  token_t opToken;
+};
+
 class Parser {
   plc::Tokenizer &tokenizer;
-  SymbolTable symbol_table;
+  ParserContext context;
   Inspector inspector;
   program_t program;
 
@@ -27,7 +33,7 @@ class Parser {
     token_t current;
     pl::OpSignature res;
     int i = 0;
-    while (args.next(current), res.argc <= pl::max_arg_count) {
+    while (args.next(current)) {
       res.args[i] = categorize_value(current);
     }
     return res;
@@ -48,13 +54,6 @@ class Parser {
   std::optional<Declaration> parse_declaration() {
     // TODO: implement
     plc::Diagnostic what;
-    bool is_correct_sentence = BnfTree::definition_match(
-        this->line, RuleRepo::RuleName::Declaration, what);
-
-    if (!is_correct_sentence) {
-      this->inspector.note(what);
-      return std::nullopt;
-    }
 
     Declaration declaration;
     plc::Token symbol = this->line[1];
@@ -62,19 +61,26 @@ class Parser {
   }
 
   std::optional<Operation> parse_operation() {
-    plc::Diagnostic what;
-    bool is_correct_sentence = BnfTree::definition_match(
-        this->line, RuleRepo::RuleName::Operation, what);
+    this->context.opToken = this->line[0];
 
-    if (!is_correct_sentence) {
+    auto sign = parse_signature(
+        ArgsLine(std::span{this->line}.subspan(1, this->line.size())));
+
+    if (sign.argc > pl::max_arg_count) {
+      plc::Diagnostic what{.severity = plc::Severity::Error,
+                           .code = plc::invalid_call,
+                           .span = this->context.opToken.position,
+                           .message = "too many operands for a call",
+                           .notes = {std::format("see the signature of {}",
+                                                 this->context.opToken.lexeme)},
+                           .fix = std::nullopt};
       this->inspector.note(what);
       return std::nullopt;
     }
 
-    auto sign = parse_signature(
-        ArgsLine(std::span{this->line}.subspan(1, this->line.size())));
-    pl::OpCode opcode = plc::mnemonic_to_opcode(plc::is_keyword(this->line[0].lexeme), sign);
-    //TODO: resolve argument values
+    pl::OpCode opcode = plc::mnemonic_to_opcode(
+        plc::is_keyword(this->context.opToken.lexeme), sign);
+    // TODO: resolve argument values
   }
 
   std::optional<statement_t> parse_line() {
@@ -94,7 +100,7 @@ class Parser {
 public:
   explicit Parser(plc::Tokenizer &tk, InspectorConfig icfg,
                   SymbolTableConfig tcfg)
-      : tokenizer(tk), inspector(icfg), symbol_table(tcfg) {}
+      : tokenizer(tk), inspector(icfg), context(tcfg) {}
 
   void parse_program() {
     while (!this->finished()) {
@@ -111,8 +117,6 @@ public:
       switch (type) {
       case StatementType::Declaration:
         // TODO: symbol table management
-        // this->program.push_back(
-        //     std::move(std::get<Declaration>(statement.value())));
         break;
 
       case StatementType::Operation:

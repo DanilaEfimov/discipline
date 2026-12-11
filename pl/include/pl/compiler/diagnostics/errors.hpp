@@ -5,6 +5,7 @@
 namespace plc {
 
 // section E0* vvv
+ERROR_CODE invalid_call = "E01";
 ERROR_CODE undefined_symbol = "E02";
 ERROR_CODE redefinition = "E03";
 

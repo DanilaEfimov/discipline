@@ -2,6 +2,8 @@
 
 #include "../../ir/signatures.hpp"
 #include "../tokenizer/tokenizer.hpp"
+#include "symbols.hpp"
+#include "ast.hpp"
 
 namespace plp {
 
@@ -32,6 +34,10 @@ public:
     }
     return false;
   }
+
+  void reset() {
+    this->seen = 0;
+  }
 };
 
 inline pl::ValueCategory categorize_value(const token_t &token) {
@@ -44,5 +50,12 @@ inline pl::ValueCategory categorize_value(const token_t &token) {
     return pl::ValueCategory::None;
   }
 }
+
+class ValueResolver {
+    const SymbolTable& symbol_table;
+
+public:
+    ValueResolver(const SymbolTable& st) : symbol_table(st) {}
+};
 
 } // namespace plp
