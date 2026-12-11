@@ -17,7 +17,7 @@ int main(int argc, char *argv[]) {
 
   po::options_description hidden("Hidden options");
   hidden.add_options()("modules",
-                       po::value<std::vector<std::string>>()->required(),
+                       po::value<std::vector<std::string>>(),
                        "module files");
 
   po::options_description all;
@@ -27,6 +27,7 @@ int main(int argc, char *argv[]) {
   pos.add("modules", -1);
 
   po::variables_map vm;
+
   try {
     po::store(
         po::command_line_parser(argc, argv).options(all).positional(pos).run(),
@@ -46,6 +47,11 @@ int main(int argc, char *argv[]) {
     std::cout << PLVM_VERSION_STRING << "\n"
               << PLVM_BUILD_INFO << " " << plvm_build_date();
     return 0;
+  }
+
+  if(!vm.count("modules")) {
+    std::cerr << "error: no module files specified\n\n" << visible << std::endl;
+    return 1;
   }
 
   const auto paths = vm["modules"].as<std::vector<std::string>>();
