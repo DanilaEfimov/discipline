@@ -11,6 +11,6 @@ add_subdirectory(src/vm)
 add_subdirectory(src/compiler)
 
 include(CTest)  # provides enable_testing() with BUILD_TESTING option
-if(BUILD_TESTING)
+if(BUILD_TESTING AND EXISTS ${CMAKE_SOURCE_DIR}/tests)
     add_subdirectory(tests)
 endif()
