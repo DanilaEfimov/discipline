@@ -27,7 +27,7 @@ struct Executor {
   bool is_value_address_out_of_range(const Session &session,
                                      address_t address) noexcept {
     offset_t offset = address + sizeof(value_t);
-    return offset <= session.module.data.header.length;
+    return offset >= session.module.data.header.length;
   }
 
   bool is_offset_out_of_range(const Session &session,
@@ -214,7 +214,7 @@ struct Executor {
       std::getline(this->workspace.get_input_stream(), line);
 
       std::size_t length = current_session.module.data.header.length;
-      if (line.size() + 1 > length - dest)
+      if (dest >= length || line.size() + 1 > length - dest)
         throw PlRuntimeError("the input is too large to fit in memory");
 
       this->set_fields(dest, reinterpret_cast<std::uint8_t*>(line.data()), line.size() + 1);
