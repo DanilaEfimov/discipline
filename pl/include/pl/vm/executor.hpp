@@ -82,6 +82,16 @@ struct Executor {
     this->mmu.write_literal(value, current_data, address);
   }
 
+  void set_fields(address_t address, std::uint8_t* values, std::size_t n) {
+    auto& current_session = this->workspace.get_current_session();
+    auto& current_data = current_session.module.data.bytes;
+
+    if(this->is_value_address_out_of_range(current_session, address + n))
+      throw PlSegmentFault("array value address is out of range");
+
+      this->mmu.write_literals(values, current_data, address, n);
+  }
+
   value_t get_field(address_t address) {
     auto &current_session = this->workspace.get_current_session();
     auto &current_data = current_session.module.data.bytes;
@@ -107,71 +117,71 @@ struct Executor {
     case OpCode::End:
       return;
     case OpCode::AddLiteral: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
+      value_t left = this->get_field(command.dst);
       value_t right = command.a;
       value_t result = this->calculator.add_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::AddVar: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
-      value_t right = this->mmu.read_literal(bytes, command.a);
+      value_t left = this->get_field(command.dst);
+      value_t right = this->get_field(command.a);
       value_t result = this->calculator.add_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::MulLiteral: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
+      value_t left = this->get_field(command.dst);
       value_t right = command.a;
       value_t result = this->calculator.mul_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::MulVar: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
-      value_t right = this->mmu.read_literal(bytes, command.a);
+      value_t left = this->get_field(command.dst);
+      value_t right = this->get_field(command.a);
       value_t result = this->calculator.mul_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::DivLiteral: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
+      value_t left = this->get_field(command.dst);
       value_t right = command.a;
       value_t result = this->calculator.div_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::DivVar: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
-      value_t right = this->mmu.read_literal(bytes, command.a);
+      value_t left = this->get_field(command.dst);
+      value_t right = this->get_field(command.a);
       value_t result = this->calculator.div_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::EqualLiteral: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
+      value_t left = this->get_field(command.dst);
       value_t right = command.a;
       value_t result = this->calculator.eq_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::EqualVar: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
-      value_t right = this->mmu.read_literal(bytes, command.a);
+      value_t left = this->get_field(command.dst);
+      value_t right = this->get_field(command.a);
       value_t result = this->calculator.eq_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::LessLiteral: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
+      value_t left = this->get_field(command.dst);
       value_t right = command.a;
       value_t result = this->calculator.le_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::LessVar: {
-      value_t left = this->mmu.read_literal(bytes, command.dst);
-      value_t right = this->mmu.read_literal(bytes, command.a);
+      value_t left = this->get_field(command.dst);
+      value_t right = this->get_field(command.a);
       value_t result = this->calculator.le_literals(left, right);
-      this->mmu.write_literal(result, bytes, command.dst);
+      this->set_field(command.dst, result);
     } break;
     case OpCode::RightLiteral: {
       value_t shift = command.a;
       this->shirt_ip_right(shift);
     } break;
     case OpCode::RightVar: {
-      value_t shift = this->mmu.read_literal(bytes, command.dst);
+      value_t shift = this->get_field(command.dst);
       this->shirt_ip_right(shift);
     } break;
     case OpCode::LeftLiteral: {
@@ -179,21 +189,21 @@ struct Executor {
       this->shift_ip_left(shift);
     } break;
     case OpCode::LeftVar: {
-      value_t shift = this->mmu.read_literal(bytes, command.dst);
+      value_t shift = this->get_field(command.dst);
       this->shift_ip_left(shift);
     } break;
     case OpCode::WriteLiteral: {
       value_t dest = command.dst;
       value_t value = command.a;
-      this->mmu.write_literal(value, bytes, dest);
+      this->set_field(dest, value);
     } break;
     case OpCode::WriteVar: {
-      value_t addr = this->mmu.read_literal(bytes, command.dst);
-      value_t value = this->mmu.read_literal(bytes, command.a);
+      value_t addr = this->get_field(command.dst);
+      value_t value = this->get_field(command.a);
       this->set_field(addr, value);
     } break;
     case OpCode::Print: {
-      value_t value = this->mmu.read_literal(bytes, command.dst);
+      value_t value = this->get_field(command.dst);
       char c = static_cast<char>(value & 0xFF);
       this->output(c);
     } break;
@@ -207,28 +217,27 @@ struct Executor {
       if (line.size() + 1 > length - dest)
         throw PlRuntimeError("the input is too large to fit in memory");
 
-      this->mmu.write_literals(reinterpret_cast<std::uint8_t *>(line.data()),
-                               bytes, dest, line.size() + 1);
+      this->set_fields(dest, reinterpret_cast<std::uint8_t*>(line.data()), line.size() + 1);
     } break;
     case OpCode::JumpLiteral: {
       value_t dest = command.imm;
       this->set_ip(dest);
     } break;
     case OpCode::JumpVar: {
-      value_t dest = this->mmu.read_literal(bytes, command.dst);
+      value_t dest = this->get_field(command.dst);
       this->set_ip(dest);
     } break;
     case OpCode::SwitchLiteral: {
       this->workspace.switch_session(command.a);
     } break;
     case OpCode::SwitchVar: {
-      value_t session_idx = this->mmu.read_literal(bytes, command.dst);
+      value_t session_idx = this->get_field(command.dst);
       this->workspace.switch_session(session_idx);
     } break;
     case OpCode::JumpIf: {
-      value_t check = this->mmu.read_literal(bytes, command.a);
+      value_t check = this->get_field(command.a);
       if (check) {
-        value_t dest = this->mmu.read_literal(bytes, command.imm);
+        value_t dest = this->get_field(command.imm);
         this->set_ip(dest);
       } else {
         this->shirt_ip_right(plabi::command_size);
