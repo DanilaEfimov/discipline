@@ -22,7 +22,8 @@ struct Decoder {
 
   static constexpr bool is_jump(OpCode op) noexcept {
     return op == OpCode::JumpLiteral || op == OpCode::JumpVar ||
-           op == OpCode::JumpIf;
+           op == OpCode::JumpIf || op == OpCode::SwitchLiteral ||
+           op == OpCode::SwitchVar;
   }
 
   static Command next(const Session &session) {
