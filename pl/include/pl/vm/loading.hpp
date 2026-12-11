@@ -11,7 +11,7 @@ namespace fs = std::filesystem;
 namespace pl {
 
 inline Module load_module(fs::path path) {
-  std::ifstream file(path);
+  std::ifstream file(path, std::ios::binary);
   if (!file.is_open())
     throw std::runtime_error(std::string("no such module: ") +
                              std::string(path));
@@ -31,7 +31,7 @@ inline Module load_module(fs::path path) {
     throw std::runtime_error(
         std::string("module's signature does not match: ") + std::string(path) +
         ": " + std::to_string(sign));
-  if (version < PL_VERSION)
+  if (version > PL_VERSION)
     throw std::runtime_error(
         std::string("module's version is not supported: ") +
         std::to_string(version));

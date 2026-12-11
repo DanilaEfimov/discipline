@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../compiler/assembler/abi.hpp"
 #include "../ir/opcode.hpp"
 #include "arithmetic.hpp"
 #include "executor.hpp"
@@ -8,15 +9,6 @@
 #include <cstring>
 
 namespace pl {
-
-// ! [opcode] [dest | imm] [a] [b]
-// ! ^^^ abi format offsets vvv
-inline constexpr std::size_t opcode_offset = 0;
-inline constexpr std::size_t dest_offset = sizeof(OpCode) + opcode_offset;
-inline constexpr std::size_t imm_offset = dest_offset;
-inline constexpr std::size_t a_offset = sizeof(value_t) + dest_offset;
-inline constexpr std::size_t b_offset = sizeof(value_t) + a_offset;
-inline constexpr std::size_t command_size = b_offset + sizeof(value_t);
 
 struct Decoder {
 
@@ -31,6 +23,9 @@ struct Decoder {
 
     Command cmd;
     ip_t ip = session.context.ip;
+
+    if(ip + 13 > session.module.data.header.length)
+      throw PlSegmentFault("module ended without a terminator");
 
     const auto *base = bytes + ip;
     memcpy(&cmd.op, base + opcode_offset, sizeof(OpCode));

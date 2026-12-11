@@ -25,10 +25,13 @@ struct Command {
 inline constexpr std::size_t command_non_required_slots_size =
     3 * sizeof(value_t);
 
-inline constexpr std::size_t command_size = 13;
-
-inline constexpr address_t resolve_command_address(std::size_t idx) noexcept {
-  return command_size * idx;
-}
+// ! [opcode] [dest | imm] [a] [b]
+// ! ^^^ abi format offsets vvv
+inline constexpr std::size_t opcode_offset = 0;
+inline constexpr std::size_t dest_offset = sizeof(pl::OpCode) + opcode_offset;
+inline constexpr std::size_t imm_offset = dest_offset;
+inline constexpr std::size_t a_offset = sizeof(value_t) + dest_offset;
+inline constexpr std::size_t b_offset = sizeof(value_t) + a_offset;
+inline constexpr std::size_t command_size = b_offset + sizeof(value_t);
 
 } // namespace plabi

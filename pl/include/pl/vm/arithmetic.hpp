@@ -18,11 +18,8 @@ struct Arithmetic {
   }
 
   static value_t div_literals(value_t left, value_t right) {
-    if (right == 0) {
-      std::string error =
-          std::string("division by zero by address: ") + std::to_string(left);
-      throw PlDivisionByZero(error);
-    }
+    if (right == 0)
+      throw PlDivisionByZero("division by zero");
     return left / right;
   }
 
