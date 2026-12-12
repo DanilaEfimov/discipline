@@ -18,7 +18,7 @@ enum class StatementType {
 
 struct Declaration {
   std::string identifier;
-  std::size_t address;
+  std::variant<plabi::value_t, std::string> address_term;
 };
 
 using arg_t = std::pair<plabi::value_t, pl::ValueCategory>;
