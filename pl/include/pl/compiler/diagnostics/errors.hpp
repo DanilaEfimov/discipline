@@ -9,6 +9,7 @@ ERROR_CODE invalid_call = "E01";
 ERROR_CODE undefined_symbol = "E02";
 ERROR_CODE redefinition = "E03";
 ERROR_CODE invalid_value = "E04";
+ERROR_CODE invalid_statement = "E05";
 
 // section E1* vvv
 ERROR_CODE expected_token = "E10";

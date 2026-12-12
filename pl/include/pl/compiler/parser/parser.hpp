@@ -23,6 +23,7 @@ struct ParserContext {
 class Parser {
   plc::Tokenizer &tokenizer;
   ParserContext context;
+  ValueResolver value_resolver;
   Inspector inspector;
   program_t program;
 
@@ -73,7 +74,10 @@ class Parser {
         return declaration;
       } break;
       case plc::TokenCategory::Literal:{
-        declaration.address_term = 
+        std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(symbol, what);
+        if(!address.has_value()) return std::nullopt;
+        declaration.address_term = address.value();
+        return declaration;
       } break;
       default:
         what = plc::Diagnostic{
@@ -86,7 +90,7 @@ class Parser {
     }
   }
 
-  std::optional<Operation> parse_operation() {
+  std::optional<Operation> parse_operation(plc::Diagnostic& what) {
     this->context.opToken = this->line[0];
 
     auto sign = parse_signature(
@@ -109,16 +113,20 @@ class Parser {
     // TODO: resolve argument values
   }
 
-  std::optional<statement_t> parse_line() {
-    plc::Diagnostic what;
+  std::optional<statement_t> parse_line(plc::Diagnostic& what) {
     StatementType type = StatementRecognizer::recognize(this->line, what);
     switch (type) {
     case StatementType::Declaration:
-      return this->parse_declaration();
+      return this->parse_declaration(what);
     case StatementType::Operation:
-      return this->parse_operation();
+      return this->parse_operation(what);
     default:
-      this->inspector.note(what);
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::invalid_statement,
+        .span=this->line[0].position,
+        .message="invalid statement"
+      };
       return std::nullopt;
     }
   }
@@ -126,7 +134,8 @@ class Parser {
 public:
   explicit Parser(plc::Tokenizer &tk, InspectorConfig icfg,
                   SymbolTableConfig tcfg)
-      : tokenizer(tk), inspector(icfg), context(tcfg) {}
+      : tokenizer(tk), inspector(icfg), context(tcfg), 
+      value_resolver(this->context.symbol_table) {}
 
   void parse_program() {
     while (!this->finished()) {
@@ -137,7 +146,8 @@ public:
   void parse_next() {
     this->fill_line();
 
-    auto statement = this->parse_line();
+    plc::Diagnostic what;
+    auto statement = this->parse_line(what);
     if (statement.has_value()) {
       StatementType type = static_cast<StatementType>(statement->index());
       switch (type) {
@@ -154,6 +164,8 @@ public:
         break;
       }
     }
+    else
+      this->inspector.note(what);
   }
 
   const program_t &get_program() const { return this->program; }
