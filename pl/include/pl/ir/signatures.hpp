@@ -6,7 +6,7 @@
 
 namespace pl {
 
-enum class ValueCategory { None, Literal, Variable };
+enum class ValueCategory { Literal, Variable, None };
 
 inline constexpr std::size_t max_arg_count = 2;
 
