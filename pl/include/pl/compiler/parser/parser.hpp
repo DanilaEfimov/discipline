@@ -12,6 +12,7 @@
 #include "symbols.hpp"
 #include <span>
 #include <vector>
+#include <variant>
 
 namespace plp {
 
@@ -75,8 +76,10 @@ class Parser {
       } break;
       case plc::TokenCategory::Literal:{
         std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(symbol, what);
-        if(!address.has_value()) return std::nullopt;
-        declaration.address_term = address.value();
+        if(address.has_value())
+          declaration.address_term = address.value();
+        else
+          declaration.address_term = address_arg.lexeme;
         return declaration;
       } break;
       default:
@@ -151,9 +154,21 @@ public:
     if (statement.has_value()) {
       StatementType type = static_cast<StatementType>(statement->index());
       switch (type) {
-      case StatementType::Declaration:
-        // TODO: symbol table management
-        break;
+      case StatementType::Declaration: {
+        Declaration& declaration = std::get<Declaration>(statement.value());
+        pl::ValueCategory category = static_cast<pl::ValueCategory>(declaration.address_term.index());
+        
+        bool defined = true;
+        if(category == pl::ValueCategory::Literal) {
+          plabi::value_t value = std::get<plabi::value_t>(declaration.address_term);
+          defined = this->context.symbol_table.define_symbol(declaration.identifier, value, what);
+        }
+        else {
+          std::string value = std::get<std::string>(declaration.address_term);
+          defined = this->context.symbol_table.define_forward(value, what);
+        }
+        if(!defined) this->inspector.note(what);
+      } break;
 
       case StatementType::Operation:
         this->program.push_back(

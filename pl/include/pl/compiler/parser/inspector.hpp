@@ -23,7 +23,7 @@ public:
   Inspector(InspectorConfig cfg) : config(cfg) {}
 
   void note(plc::Diagnostic &diag) {
-    if (this->config.level == InspectionLevel::None)
+    if (this->config.level == InspectionLevel::None || diag.message == "")
       return;
     if (this->config.level == InspectionLevel::Verbose &&
         diag.severity != plc::Severity::Note) {
