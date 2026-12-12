@@ -47,7 +47,7 @@ class SymbolTable {
       what = plc::Diagnostic{
         .severity = plc::Severity::Warning,
         .code = plc::too_long_identifier,
-        .message = std::format("symbols is too long ({})", std::to_string(symbol.size())),
+        .message = std::format("symbol is too long ({})", std::to_string(symbol.size())),
         .fix = "try to rename the symbol"
       };
       return false;
@@ -103,6 +103,14 @@ public:
 
   const std::unordered_set<symbol_t>& get_forward_declared_symbols() const noexcept {
     return this->forward_declarations;
+  }
+
+  bool is_defined(const symbol_t& symbol) const noexcept {
+    return this->defined_symbols.contains(symbol);
+  }
+
+  const std::unordered_map<symbol_t, value_t>& get_defined_symbols() const noexcept {
+    return this->defined_symbols;
   }
 };
 

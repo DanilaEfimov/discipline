@@ -51,16 +51,38 @@ class Parser {
     }
   }
 
-  std::optional<Declaration> parse_declaration() {
-    plc::Diagnostic what;
-
+  std::optional<Declaration> parse_declaration(plc::Diagnostic& what) {
     Declaration declaration;
     plc::Token symbol = this->line[1];
     plc::Token address_arg = this->line[2];
 
-    plabi::address_t address;
-    if(address_arg.category == plc::TokenCategory::Identifier) {
+    if(symbol.category != plc::TokenCategory::Identifier) {
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::unexpected_token,
+        .span=symbol.position,
+        .message=std::format("expected identifier, given '{}'", symbol.lexeme)
+      };
+      return std::nullopt;
+    }
+    declaration.identifier = symbol.lexeme;
 
+    switch(address_arg.category) {
+      case plc::TokenCategory::Identifier: {
+        declaration.address_term = address_arg.lexeme;
+        return declaration;
+      } break;
+      case plc::TokenCategory::Literal:{
+        declaration.address_term = 
+      } break;
+      default:
+        what = plc::Diagnostic{
+          .severity = plc::Severity::Error,
+          .code = plc::unexpected_token,
+          .span = address_arg.position,
+          .message = std::format("unexpected token: {}", address_arg.lexeme),
+        };
+        return std::nullopt;
     }
   }
 
