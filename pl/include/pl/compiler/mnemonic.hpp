@@ -1,6 +1,7 @@
 #include "../ir/opcode.hpp"
 #include "../ir/signatures.hpp"
 #include "keywords.hpp"
+#include <stdexcept>
 
 namespace plc {
 
@@ -83,7 +84,7 @@ inline pl::OpCode mnemonic_to_opcode(int kw_order, pl::OpSignature sign) {
       return pl::OpCode::End;
   };
   default: {
-    // TODO: throw invalid mnemonic exception
+    throw std::runtime_error("invalid mnemonic figured as a keyword");
   }
     // TODO: throw invalid call exception
   }

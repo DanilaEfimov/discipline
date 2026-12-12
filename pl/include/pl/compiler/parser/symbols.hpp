@@ -37,12 +37,10 @@ struct NameResolver {
 class SymbolTable {
 
   std::unordered_map<symbol_t, value_t> defined_symbols;
-  std::unordered_set<symbol_t> forward_declarations;
   SymbolTableConfig config;
 
   bool check_symbol(const symbol_t &symbol,
-                    plc::Diagnostic &what,
-                    bool forward=false) {
+                    plc::Diagnostic &what) {
     if(symbol.size() > this->config.max_identifier_length) {
       what = plc::Diagnostic{
         .severity = plc::Severity::Warning,
@@ -52,8 +50,7 @@ class SymbolTable {
       };
       return false;
     }
-    if(!forward &&
-      this->config.overwrite_policy != OverwritePolicy::Overwrite && 
+    if(this->config.overwrite_policy != OverwritePolicy::Overwrite && 
       this->defined_symbols.contains(symbol)) {
       what = plc::Diagnostic{
         .severity = plc::Severity::Error,
@@ -83,26 +80,7 @@ public:
       return false;
 
     this->defined_symbols[symbol] = value;
-    if(this->forward_declarations.contains(symbol))
-      this->forward_declarations.erase(symbol);
     return true;
-  }
-
-  bool define_forward(symbol_t &symbol, plc::Diagnostic& what) {
-    this->resolve_symbol(symbol);
-    bool ok = this->check_symbol(symbol, what);
-    if (!ok)
-      return false;
-    this->forward_declarations.insert(symbol);
-    return true;
-  }
-
-  bool has_forward_declared_symbols() const noexcept {
-    return !this->forward_declarations.empty();
-  }
-
-  const std::unordered_set<symbol_t>& get_forward_declared_symbols() const noexcept {
-    return this->forward_declarations;
   }
 
   bool is_defined(const symbol_t& symbol) const noexcept {

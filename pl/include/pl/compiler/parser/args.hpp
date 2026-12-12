@@ -88,15 +88,15 @@ public:
 
       std::size_t value = 0;
       for (std::size_t i = 2; i < token.lexeme.size(); ++i)
-          value = value * base + digit_value(token.lexeme[i]);   // <-- p больше не нужен
+          value = value * base + digit_value(token.lexeme[i]); 
 
       if (value > std::numeric_limits<plabi::value_t>::max())
-          what = plc::Diagnostic{
-              .severity = plc::Severity::Warning,
-              .code = plc::literal_out_of_range,
-              .span = token.position,
-              .message = "literal value is overflowed"
-          };
+        what = plc::Diagnostic{
+            .severity = plc::Severity::Warning,
+            .code = plc::literal_out_of_range,
+            .span = token.position,
+            .message = "literal value is overflowed"
+        };
 
       return plabi::value_t(value);
     }

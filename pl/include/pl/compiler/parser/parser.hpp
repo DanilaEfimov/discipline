@@ -56,7 +56,6 @@ class Parser {
   std::optional<Declaration> parse_declaration(plc::Diagnostic& what) {
     Declaration declaration;
     plc::Token symbol = this->line[1];
-    plc::Token address_arg = this->line[2];
 
     if(symbol.category != plc::TokenCategory::Identifier) {
       what = plc::Diagnostic{
@@ -69,17 +68,31 @@ class Parser {
     }
     declaration.identifier = symbol.lexeme;
 
+    // current default address value case
+    // .main e.g.
+    if(this->line.size() == 2) {
+      declaration.address = plabi::value_t(this->program.size()*plabi::command_size);
+      return declaration;
+    }
+
+    plc::Token address_arg = this->line[2];
     switch(address_arg.category) {
       case plc::TokenCategory::Identifier: {
-        declaration.address_term = address_arg.lexeme;
-        return declaration;
+        if(this->context.symbol_table.is_defined(address_arg.lexeme)) {
+          plabi::value_t value = this->context.symbol_table.get_defined_symbols().at(address_arg.lexeme);
+          return declaration;
+        }
+        what = plc::Diagnostic{
+          .severity=plc::Severity::Error,
+          .code=plc::undefined_symbol,
+          .span=address_arg.position,
+          .message=std::format("invalid symbol '{}'", address_arg.lexeme)
+        };
+        return std::nullopt;
       } break;
       case plc::TokenCategory::Literal:{
-        std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(symbol, what);
-        if(address.has_value())
-          declaration.address_term = address.value();
-        else
-          declaration.address_term = address_arg.lexeme;
+        std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(address_arg, what);
+        if(!address.has_value()) return std::nullopt;
         return declaration;
       } break;
       default:
@@ -96,7 +109,7 @@ class Parser {
   std::optional<Operation> parse_operation(plc::Diagnostic& what) {
     this->context.opToken = this->line[0];
 
-    auto sign = parse_signature(
+    auto sign = this->parse_signature(
         ArgsLine(std::span{this->line}.subspan(1, this->line.size())));
 
     if (sign.argc > pl::max_arg_count) {
@@ -114,6 +127,8 @@ class Parser {
     pl::OpCode opcode = plc::mnemonic_to_opcode(
         plc::is_keyword(this->context.opToken.lexeme), sign);
     // TODO: resolve argument values
+    // TODO: resolve signature
+    // TODO: build operation
   }
 
   std::optional<statement_t> parse_line(plc::Diagnostic& what) {
@@ -156,17 +171,7 @@ public:
       switch (type) {
       case StatementType::Declaration: {
         Declaration& declaration = std::get<Declaration>(statement.value());
-        pl::ValueCategory category = static_cast<pl::ValueCategory>(declaration.address_term.index());
-        
-        bool defined = true;
-        if(category == pl::ValueCategory::Literal) {
-          plabi::value_t value = std::get<plabi::value_t>(declaration.address_term);
-          defined = this->context.symbol_table.define_symbol(declaration.identifier, value, what);
-        }
-        else {
-          std::string value = std::get<std::string>(declaration.address_term);
-          defined = this->context.symbol_table.define_forward(value, what);
-        }
+        bool defined = this->context.symbol_table.define_symbol(declaration.identifier, declaration.address, what);
         if(!defined) this->inspector.note(what);
       } break;
 
@@ -176,11 +181,17 @@ public:
         break;
 
       default:
+        what = plc::Diagnostic{
+          .severity=plc::Severity::Error,
+          .code=plc::invalid_statement,
+          .span=this->line[0].position,
+          .message="given invalid statement"
+        };
         break;
       }
     }
-    else
-      this->inspector.note(what);
+
+    if(!what.message.empty()) this->inspector.note(what);
   }
 
   const program_t &get_program() const { return this->program; }
